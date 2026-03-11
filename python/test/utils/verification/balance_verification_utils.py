@@ -1,7 +1,8 @@
 from decimal import Decimal, ROUND_DOWN
 
 from hedera_agent_kit.shared.hedera_utils import to_display_unit
-from .. import HederaOperationsWrapper
+from .. import HederaOperationsWrapper, wait
+from ..utils.setup import MIRROR_NODE_WAITING_TIME
 
 
 async def verify_hbar_balance_change(
@@ -14,8 +15,9 @@ async def verify_hbar_balance_change(
     Helper to verify HBAR balance changes after transactions.
     HBAR has 8 decimal places.
     """
+    await wait(MIRROR_NODE_WAITING_TIME)
     balance_before = to_display_unit(balance_before_raw, 8)
-    balance_after_raw = hedera_operations_wrapper.get_account_hbar_balance(account_id)
+    balance_after_raw = await hedera_operations_wrapper.get_account_hbar_balance(account_id)
     balance_after = to_display_unit(balance_after_raw, 8)
 
     expected_balance = balance_before + expected_change

@@ -16,8 +16,11 @@ from hedera_agent_kit.shared.parameter_schemas import (
     TransferHbarParameters,
     TransferHbarEntry,
 )
-from test import HederaOperationsWrapper
-from test.utils.setup import get_custom_client
+from test import HederaOperationsWrapper, wait
+from test.utils.setup import (
+    get_custom_client,
+    MIRROR_NODE_WAITING_TIME,
+)
 from test.utils.teardown.account_teardown import return_hbars_and_delete_account
 
 # Note: operator_client and operator_wrapper fixtures are provided by conftest.py
@@ -61,6 +64,8 @@ async def setup_accounts(operator_client, operator_wrapper):
 
     context = Context(mode=AgentMode.AUTONOMOUS, account_id=str(executor_account_id))
 
+    await wait(MIRROR_NODE_WAITING_TIME)
+
     yield {
         "operator_client": operator_client,
         "executor_client": executor_client,
@@ -92,7 +97,7 @@ async def test_single_hbar_transfer(setup_accounts):
     recipient = setup_accounts["recipient_account_id"]
     context = setup_accounts["context"]
 
-    balance_before = w.get_account_hbar_balance(str(recipient))
+    balance_before = await w.get_account_hbar_balance(str(recipient))
     amount = 0.1
 
     tool = TransferHbarTool(context)
@@ -104,7 +109,9 @@ async def test_single_hbar_transfer(setup_accounts):
     )
     await tool.execute(executor_client, context, params)
 
-    balance_after = w.get_account_hbar_balance(str(recipient))
+    await wait(MIRROR_NODE_WAITING_TIME)
+
+    balance_after = await w.get_account_hbar_balance(str(recipient))
     assert balance_after - balance_before == to_tinybars(Decimal(amount))
 
 
@@ -116,8 +123,8 @@ async def test_multiple_hbar_transfer(setup_accounts):
     recipient2 = setup_accounts["recipient_account_id2"]
     context = setup_accounts["context"]
 
-    balance_before1 = w.get_account_hbar_balance(str(recipient1))
-    balance_before2 = w.get_account_hbar_balance(str(recipient2))
+    balance_before1 = await w.get_account_hbar_balance(str(recipient1))
+    balance_before2 = await w.get_account_hbar_balance(str(recipient2))
 
     tool = TransferHbarTool(context)
     params = TransferHbarParameters(
@@ -129,8 +136,10 @@ async def test_multiple_hbar_transfer(setup_accounts):
     )
     await tool.execute(executor_client, context, params)
 
-    balance_after1 = w.get_account_hbar_balance(str(recipient1))
-    balance_after2 = w.get_account_hbar_balance(str(recipient2))
+    await wait(MIRROR_NODE_WAITING_TIME)
+
+    balance_after1 = await w.get_account_hbar_balance(str(recipient1))
+    balance_after2 = await w.get_account_hbar_balance(str(recipient2))
     assert balance_after1 - balance_before1 == to_tinybars(Decimal(0.05))
     assert balance_after2 - balance_before2 == to_tinybars(Decimal(0.05))
 
@@ -142,7 +151,7 @@ async def test_transfer_with_explicit_source(setup_accounts):
     recipient = setup_accounts["recipient_account_id"]
     context = setup_accounts["context"]
 
-    balance_before = w.get_account_hbar_balance(str(recipient))
+    balance_before = await w.get_account_hbar_balance(str(recipient))
     amount = 0.1
 
     tool = TransferHbarTool(context)
@@ -153,7 +162,9 @@ async def test_transfer_with_explicit_source(setup_accounts):
     )
     await tool.execute(executor_client, context, params)
 
-    balance_after = w.get_account_hbar_balance(str(recipient))
+    await wait(MIRROR_NODE_WAITING_TIME)
+
+    balance_after = await w.get_account_hbar_balance(str(recipient))
     assert balance_after - balance_before == to_tinybars(Decimal(amount))
 
 
@@ -164,7 +175,7 @@ async def test_transfer_without_memo(setup_accounts):
     recipient = setup_accounts["recipient_account_id"]
     context = setup_accounts["context"]
 
-    balance_before = w.get_account_hbar_balance(str(recipient))
+    balance_before = await w.get_account_hbar_balance(str(recipient))
     amount = 0.05
 
     tool = TransferHbarTool(context)
@@ -173,7 +184,9 @@ async def test_transfer_without_memo(setup_accounts):
     )
     await tool.execute(executor_client, context, params)
 
-    balance_after = w.get_account_hbar_balance(str(recipient))
+    await wait(MIRROR_NODE_WAITING_TIME)
+
+    balance_after = await w.get_account_hbar_balance(str(recipient))
     assert balance_after - balance_before == to_tinybars(Decimal(amount))
 
 

@@ -17,9 +17,12 @@ from hedera_agent_kit.langchain.response_parser_service import ResponseParserSer
 from hedera_agent_kit.shared.parameter_schemas import (
     CreateAccountParametersNormalised,
 )
-from test import HederaOperationsWrapper
+from test import HederaOperationsWrapper, wait
 from test.utils import create_langchain_test_setup
-from test.utils.setup import get_custom_client
+from test.utils.setup import (
+    get_custom_client,
+    MIRROR_NODE_WAITING_TIME,
+)
 from test.utils.teardown import return_hbars_and_delete_account
 
 # Constants
@@ -196,7 +199,9 @@ async def test_create_account_with_initial_balance_and_memo(
     info = executor_wrapper.get_account_info(new_account_id)
     assert info.account_memo == "E2E test account"
 
-    balance = executor_wrapper.get_account_hbar_balance(new_account_id)
+    await wait(MIRROR_NODE_WAITING_TIME)
+
+    balance = await executor_wrapper.get_account_hbar_balance(new_account_id)
     assert balance >= int(0.05 * 1e8)
 
     # Cleanup created an account
@@ -271,7 +276,9 @@ async def test_create_account_with_very_small_initial_balance(
     result = await execute_create_account(agent_executor, input_text, langchain_config)
     new_account_id = extract_account_id(result, response_parser, "create_account_tool")
 
-    balance = executor_wrapper.get_account_hbar_balance(new_account_id)
+    await wait(MIRROR_NODE_WAITING_TIME)
+
+    balance = await executor_wrapper.get_account_hbar_balance(new_account_id)
     assert balance >= int(0.0001 * 1e8)
 
     # Cleanup created an account

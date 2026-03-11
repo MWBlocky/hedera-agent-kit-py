@@ -22,9 +22,12 @@ from hedera_agent_kit.shared.parameter_schemas import (
     CreateAccountParametersNormalised,
 )
 from hedera_agent_kit.langchain.response_parser_service import ResponseParserService
-from test import HederaOperationsWrapper
+from test import HederaOperationsWrapper, wait
 from test.utils import create_langchain_test_setup
-from test.utils.setup import get_custom_client
+from test.utils.setup import (
+    get_custom_client,
+    MIRROR_NODE_WAITING_TIME,
+)
 from test.utils.teardown import return_hbars_and_delete_account
 
 
@@ -132,6 +135,8 @@ async def recipient_account(
     )
     account_id = recipient_resp.account_id
 
+    await wait(MIRROR_NODE_WAITING_TIME)
+
     yield str(account_id)
 
     await return_hbars_and_delete_account(
@@ -204,7 +209,7 @@ async def test_simple_transfer(
 ):
     """Test a basic HBAR transfer without memo."""
     amount = Decimal("0.1")
-    balance_before = executor_wrapper.get_account_hbar_balance(str(recipient_account))
+    balance_before = await executor_wrapper.get_account_hbar_balance(str(recipient_account))
 
     input_text = f"Transfer {amount} HBAR to {recipient_account}"
     parsed_data = await execute_transfer(
@@ -214,7 +219,9 @@ async def test_simple_transfer(
     assert parsed_data.get("error") is None
     assert "hbar successfully transferred" in parsed_data["humanMessage"].lower()
 
-    balance_after = executor_wrapper.get_account_hbar_balance(str(recipient_account))
+    await wait(MIRROR_NODE_WAITING_TIME)
+
+    balance_after = await executor_wrapper.get_account_hbar_balance(str(recipient_account))
     assert_balance_changed(balance_before, balance_after, amount)
 
 
@@ -229,7 +236,7 @@ async def test_transfer_with_memo(
     """Test HBAR transfer with a memo field."""
     amount = Decimal("0.05")
     memo = "Payment for services"
-    balance_before = executor_wrapper.get_account_hbar_balance(str(recipient_account))
+    balance_before = await executor_wrapper.get_account_hbar_balance(str(recipient_account))
 
     input_text = f'Transfer {amount} HBAR to {recipient_account} with memo "{memo}"'
     parsed_data = await execute_transfer(
@@ -239,7 +246,9 @@ async def test_transfer_with_memo(
     assert parsed_data.get("error") is None
     assert "hbar successfully transferred" in parsed_data["humanMessage"].lower()
 
-    balance_after = executor_wrapper.get_account_hbar_balance(str(recipient_account))
+    await wait(MIRROR_NODE_WAITING_TIME)
+
+    balance_after = await executor_wrapper.get_account_hbar_balance(str(recipient_account))
     assert_balance_changed(balance_before, balance_after, amount)
 
 

@@ -180,9 +180,9 @@ async def test_dissociate_single_token_successfully(setup_environment):
     assert "successfully dissociated" in result.human_message
 
     # Verify balance is gone (or association removed)
-    balances = executor_wrapper.get_account_balances(executor_account_id)
-    # SDK usually returns None or omits the key if not associated/zero balance depending on query
-    is_associated = balances.token_balances.get(token_id_ft) is not None
+    account_resp = await executor_wrapper.get_account_balances(executor_account_id)
+    tokens = account_resp.get("balance", {}).get("tokens", [])
+    is_associated = any(t.get("token_id") == str(token_id_ft) for t in tokens)
     assert is_associated is False
 
 
@@ -211,9 +211,11 @@ async def test_dissociate_multiple_tokens_at_once(setup_environment):
     assert "successfully dissociated" in result.human_message
 
     # Verify both removed
-    balances = executor_wrapper.get_account_balances(executor_account_id)
-    assert balances.token_balances.get(token_id_ft) is None
-    assert balances.token_balances.get(token_id_nft) is None
+    account_resp = await executor_wrapper.get_account_balances(executor_account_id)
+    tokens = account_resp.get("balance", {}).get("tokens", [])
+    token_ids_in_balance = {t.get("token_id") for t in tokens}
+    assert str(token_id_ft) not in token_ids_in_balance
+    assert str(token_id_nft) not in token_ids_in_balance
 
 
 @pytest.mark.asyncio

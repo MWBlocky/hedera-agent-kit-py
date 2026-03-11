@@ -128,7 +128,7 @@ TOOLKIT_OPTIONS: LangchainTestOptions = LangchainTestOptions(
     agent_mode=AgentMode.AUTONOMOUS,
 )
 
-MIRROR_NODE_WAITING_TIME = 4000
+MIRROR_NODE_WAITING_TIME = 5000
 
 
 # Balance tiers for test account funding.

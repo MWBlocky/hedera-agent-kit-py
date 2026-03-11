@@ -22,8 +22,7 @@ from hedera_agent_kit.shared.parameter_schemas import (
     CreateAccountParametersNormalised,
     DeleteAccountParametersNormalised,
 )
-from test import HederaOperationsWrapper
-from test.utils import wait
+from test import HederaOperationsWrapper, wait
 from test.utils.setup import (
     get_custom_client,
     MIRROR_NODE_WAITING_TIME,
@@ -115,7 +114,7 @@ async def test_get_balance_default_executor_account(setup_environment):
     context: Context = setup_environment["context"]
 
     params = AccountBalanceQueryParameters()
-    expected_balance = executor_wrapper.get_account_hbar_balance(
+    expected_balance = await executor_wrapper.get_account_hbar_balance(
         str(executor_account_id)
     )
 

@@ -14,7 +14,6 @@ from hiero_sdk_python import (
     TokenNftInfoQuery,
     TopicId,
     TopicInfoQuery,
-    CryptoGetAccountBalanceQuery,
     AccountInfo,
     TokenInfo,
     TokenNftInfo,
@@ -24,7 +23,6 @@ from hiero_sdk_python import (
     BatchTransaction,
     PrivateKey,
 )
-from hiero_sdk_python.account.account_balance import AccountBalance
 from hiero_sdk_python.consensus.topic_info import TopicInfo
 from hiero_sdk_python.contract.contract_create_transaction import (
     ContractCreateTransaction,
@@ -270,21 +268,52 @@ class HederaOperationsWrapper:
         return result.raw
 
     # ---------------------------
-    # READ-ONLY QUERIES
+    # MIRROR NODE QUERIES
     # ---------------------------
-    def get_account_balances(self, account_id: str) -> AccountBalance:
-        query = CryptoGetAccountBalanceQuery().set_account_id(
-            AccountId.from_string(account_id)
-        )
-        return query.execute(self.client)
-
-    def get_account_info(self, account_id: str) -> AccountInfo:
-        query = AccountInfoQuery().set_account_id(AccountId.from_string(account_id))
-        return query.execute(self.client)
+    async def get_account_balances(self, account_id: str) -> AccountResponse:
+        return await self.mirrornode.get_account(account_id)
 
     async def get_account_info_mirrornode(self, account_id: str) -> AccountResponse:
         account_info: AccountResponse = await self.mirrornode.get_account(account_id)
         return account_info
+
+    async def get_account_token_balances(self, account_id: str) -> List[Dict[str, Any]]:
+        token_balances_resp = await self.mirrornode.get_account_token_balances(account_id)
+        return [
+            {
+                "tokenId": t.get("token_id", ""),
+                "balance": int(t.get("balance", 0)),
+                "decimals": int(t.get("decimals", 0)),
+            }
+            for t in token_balances_resp.get("tokens", [])
+        ]
+
+    async def get_account_token_balance(
+        self, account_id: str, token_id: str
+    ) -> Dict[str, Any]:
+        token_balances_resp = await self.mirrornode.get_account_token_balances(
+            account_id, token_id
+        )
+        tokens = token_balances_resp.get("tokens", [])
+        if tokens:
+            t = tokens[0]
+            return {
+                "tokenId": t.get("token_id", token_id),
+                "balance": int(t.get("balance", 0)),
+                "decimals": int(t.get("decimals", 0)),
+            }
+        return {"tokenId": token_id, "balance": 0, "decimals": 0}
+
+    async def get_account_hbar_balance(self, account_id: str) -> int:
+        account_resp = await self.get_account_balances(account_id)
+        return int(account_resp.get("balance", {}).get("balance", 0))
+
+    # ---------------------------
+    # READ-ONLY QUERIES (SDK)
+    # ---------------------------
+    def get_account_info(self, account_id: str) -> AccountInfo:
+        query = AccountInfoQuery().set_account_id(AccountId.from_string(account_id))
+        return query.execute(self.client)
 
     def get_topic_info(self, topic_id: str) -> TopicInfo:
         query = TopicInfoQuery().set_topic_id(TopicId.from_string(topic_id))
@@ -297,54 +326,6 @@ class HederaOperationsWrapper:
     def get_nft_info(self, token_id: str, serial: int) -> TokenNftInfo:
         query = TokenNftInfoQuery(nft_id=NftId(TokenId.from_string(token_id), serial))
         return query.execute(self.client)
-
-    def get_account_token_balances(self, account_id: str) -> List[Dict[str, Any]]:
-        balances = self.get_account_balances(account_id)
-        tokens_map = getattr(balances, "tokens", {}) or {}
-        decimals_map = getattr(balances, "token_decimals", {}) or {}
-
-        return [
-            {
-                "tokenId": str(tid),
-                "balance": int(balance),
-                "decimals": int(decimals_map.get(tid, 0)),
-            }
-            for tid, balance in tokens_map.items()
-        ]
-
-    def get_account_token_balance(
-        self, account_id: str, token_id: str
-    ) -> Dict[str, Any]:
-        balances = self.get_account_balances(account_id)
-        token_id_obj = TokenId.from_string(token_id)
-        balance = (getattr(balances, "tokens", {}) or {}).get(token_id_obj, 0)
-        decimals = (getattr(balances, "token_decimals", {}) or {}).get(token_id_obj, 0)
-        return {
-            "tokenId": str(token_id_obj),
-            "balance": int(balance),
-            "decimals": int(decimals),
-        }
-
-    async def get_account_token_balance_from_mirrornode(
-        self, account_id: str, token_id: str
-    ) -> TokenBalance:
-        token_balances: TokenBalancesResponse = (
-            await self.mirrornode.get_account_token_balances(account_id)
-        )
-        found = next(
-            (t for t in token_balances.get("tokens") if t.get("token_id") == token_id),
-            None,
-        )
-        if not found:
-            raise ValueError(f"Token balance for tokenId {token_id} not found")
-        return found
-
-    def get_account_hbar_balance(self, account_id: str) -> int:
-        info = self.get_account_info(account_id)
-        balance = getattr(info, "balance", None)
-        if hasattr(balance, "to_tinybars"):
-            return int(balance.to_tinybars())
-        return int(balance or 0)
 
     # ---------------------------
     # CONTRACTS / EVM

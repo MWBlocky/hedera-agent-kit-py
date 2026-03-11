@@ -22,8 +22,11 @@ from hedera_agent_kit.shared.parameter_schemas.account_schema import (
     HbarAllowance,
     CreateAccountParametersNormalised,
 )
-from test import HederaOperationsWrapper
-from test.utils.setup import get_custom_client
+from test import HederaOperationsWrapper, wait
+from test.utils.setup import (
+    get_custom_client,
+    MIRROR_NODE_WAITING_TIME,
+)
 from test.utils.teardown.account_teardown import return_hbars_and_delete_account
 
 
@@ -77,6 +80,8 @@ async def setup_accounts(operator_client, operator_wrapper):
     receiver_wrapper = HederaOperationsWrapper(receiver_client)
 
     context = Context(mode=AgentMode.AUTONOMOUS, account_id=str(spender_account_id))
+
+    await wait(MIRROR_NODE_WAITING_TIME)
 
     yield {
         "operator_client": operator_client,
@@ -177,7 +182,8 @@ async def test_transfer_hbar_with_allowance_success(setup_accounts):
 
     # 3. Verify Balances
     # Receiver should have received funds
-    receiver_balance = receiver_wrapper.get_account_hbar_balance(
+    await wait(MIRROR_NODE_WAITING_TIME)
+    receiver_balance = await receiver_wrapper.get_account_hbar_balance(
         str(receiver_account_id)
     )
     assert receiver_balance == transfer_amount_tinybar

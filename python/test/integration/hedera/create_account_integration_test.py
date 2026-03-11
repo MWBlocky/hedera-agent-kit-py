@@ -127,7 +127,8 @@ async def test_create_account_with_initial_balance_and_memo(setup_accounts):
     new_account_id = str(exec_result.raw.account_id)
 
     # Verify balance
-    balance = executor_wrapper.get_account_hbar_balance(new_account_id)
+    await wait(MIRROR_NODE_WAITING_TIME)
+    balance = await executor_wrapper.get_account_hbar_balance(new_account_id)
     assert balance >= int(0.05 * 1e8)  # tinybars
 
     # Verify memo
@@ -170,7 +171,7 @@ async def test_create_account_with_explicit_public_key(setup_accounts):
     )
 
 
-@pytest.mark.asynciosetup_accounts
+@pytest.mark.asyncio
 async def test_create_account_with_unlimited_token_associations(setup_accounts):
     """Test creating an account with unlimited automatic token associations."""
     executor_client: Client = setup_accounts["executor_client"]

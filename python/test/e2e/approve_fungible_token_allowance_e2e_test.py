@@ -310,14 +310,16 @@ async def test_should_approve_token_allowance_and_allow_spender_to_use_it(
     await wait(MIRROR_NODE_WAITING_TIME)
 
     # 3. Verify Spender's balance increased
-    balances = spender_wrapper.get_account_balances(str(spender_id))
+    account_resp = await spender_wrapper.get_account_balances(str(spender_id))
 
-    pprint(balances)
+    pprint(account_resp)
 
-    # Handle potential dictionary key variations
+    # Find token balance from mirror node response
     token_balance = 0
-    if balances.token_balances:
-        # Check TokenId object
-        token_balance = balances.token_balances.get(test_token, 0)
+    tokens = account_resp.get("balance", {}).get("tokens", [])
+    for t in tokens:
+        if t.get("token_id") == str(test_token):
+            token_balance = int(t.get("balance", 0))
+            break
 
     assert token_balance == spend_amount_base

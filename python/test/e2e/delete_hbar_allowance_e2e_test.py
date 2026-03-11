@@ -25,9 +25,12 @@ from hedera_agent_kit.shared.parameter_schemas.account_schema import (
     ApproveHbarAllowanceParametersNormalised,
     HbarAllowance,
 )
-from test import HederaOperationsWrapper
+from test import HederaOperationsWrapper, wait
 from test.utils import create_langchain_test_setup
-from test.utils.setup import get_custom_client
+from test.utils.setup import (
+    get_custom_client,
+    MIRROR_NODE_WAITING_TIME,
+)
 from test.utils.teardown import return_hbars_and_delete_account
 
 # Constants
@@ -71,7 +74,7 @@ async def setup_module_resources(operator_wrapper, operator_client):
     }
 
     # Wait for account creation to propagate
-    await asyncio.sleep(MIRROR_NODE_WAITING_TIME_SEC)
+    await wait(MIRROR_NODE_WAITING_TIME)
 
     yield resources
 
@@ -136,7 +139,7 @@ async def spender_account(
     spender_client = get_custom_client(spender_id, spender_key)
     spender_wrapper = HederaOperationsWrapper(spender_client)
 
-    await asyncio.sleep(MIRROR_NODE_WAITING_TIME_SEC)
+    await wait(MIRROR_NODE_WAITING_TIME)
 
     yield spender_id, spender_key, spender_client, spender_wrapper
 
@@ -171,7 +174,7 @@ async def approve_allowance(
     )
     await owner_wrapper.approve_hbar_allowance(allowance_params)
     # Wait for mirror node to index allowance
-    await asyncio.sleep(MIRROR_NODE_WAITING_TIME_SEC)
+    await wait(MIRROR_NODE_WAITING_TIME)
 
 
 async def execute_agent_request(
